@@ -1,5 +1,5 @@
 const CONFIG={sheetName:'Applications'};
-const AUTO_REJECT_AFTER=30;
+const AUTO_REJECT_AFTER=20;
 const AUTO_REJECT_DAY=AUTO_REJECT_AFTER+1;
 const CLOSED=new Set(['Rejected','Role withdrawn','Recruitment cancelled','Ad closed']);
 const ACTIVE=new Set(['Applied','Under review','Interview completed','No outcome found','CV acknowledged','Talent pool / EOI']);
@@ -12,7 +12,7 @@ function dateFrom(v){if(!v)return null;if(v instanceof Date&&!isNaN(v))return ne
 function fmtDate(v){const d=dateFrom(v);return d?d.toLocaleDateString('en-AU',{day:'2-digit',month:'2-digit',year:'numeric'}):''}
 function daysUntil(v){const d=dateFrom(v);if(!d)return null;const a=new Date();a.setHours(0,0,0,0);d.setHours(0,0,0,0);return Math.ceil((d-a)/86400000)}
 
-// Mirror column T: automatic rejection on day 31; confirmed response timing retains its existing 45-day cap.
+// Mirror column T: automatic rejection on day 21; confirmed response timing retains its existing 45-day cap.
 // Rejections before the deadline use application-to-response days;
 // later rejections use deadline-to-response days.
 function calendarDaysBetween(start,end){
@@ -46,7 +46,7 @@ function responseTiming(r){
     return {days:Math.min(AUTO_REJECT_DAY,Math.max(0,calendarDaysBetween(deadline,new Date()))),kind,source:'fallback'};
   return null;
 }
-// Automatic rejection begins on day 31 after the deadline.
+// Automatic rejection begins on day 21 after the deadline.
 // Count only confirmed, manually recorded rejections in the response-time median.
 function medianResponseTime(){
   const durations=state.rows
