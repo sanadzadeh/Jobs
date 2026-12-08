@@ -47,14 +47,18 @@ function responseTiming(r){
   return null;
 }
 // Automatic rejection begins on day 31 after the deadline.
-// Count only confirmed, manually recorded rejections in the response-time average.
-function averageResponseTime(){
+// Count only confirmed, manually recorded rejections in the response-time median.
+function medianResponseTime(){
   const durations=state.rows
     .filter(r=>r.Status==='Rejected'&&String(r['Manual status']||'').trim()==='Rejected')
     .map(responseTiming)
     .filter(x=>x&&Number.isFinite(x.days))
     .map(x=>x.days);
-  return {count:durations.length,average:durations.length?durations.reduce((a,b)=>a+b,0)/durations.length:null};
+  durations.sort((a,b)=>a-b);
+  const count=durations.length;
+  const mid=Math.floor(count/2);
+  const median=count===0?null:count%2?durations[mid]:(durations[mid-1]+durations[mid])/2;
+  return {count,median};
 }
 
 function keyNorm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ')}
