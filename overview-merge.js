@@ -42,6 +42,28 @@ function isInProgress(r){
 }
 function inProgressRows(){return state.rows.filter(isInProgress).sort((a,b)=>daysSinceDeadline(b)-daysSinceDeadline(a))}
 
+
+// Assess the cohort whose day-seven milestone fell in the last 30 calendar days.
+// Use actual closure dates, not current status or capped response duration.
+function recentSurvivalRate(rows=state.rows,now=new Date()){
+  let eligible=0,survived=0;
+  for(const row of rows){
+    const applied=dateFrom(row['Applied date']),deadline=dateFrom(row.Deadline);
+    if(!applied||!deadline)continue;
+    const milestone=new Date(deadline);
+    milestone.setDate(milestone.getDate()+7);
+    const age=calendarDaysBetween(milestone,now);
+    if(age===null||age<0||age>=30||calendarDaysBetween(applied,milestone)<0)continue;
+    const manual=String(row['Manual status']||'').trim();
+    const confirmedClosed=CLOSED.has(manual);
+    const outcome=confirmedClosed?dateFrom(row['Manual last update']):null;
+    if(confirmedClosed&&!outcome)continue;
+    eligible++;
+    if(!outcome||calendarDaysBetween(milestone,outcome)>0)survived++;
+  }
+  return {eligible,survived,rate:eligible?Math.round(survived/eligible*100):null};
+}
+
 function attentionItems(){
   const out=[];
   inProgressRows().forEach(r=>out.push([`In Progress · ${daysSinceDeadline(r)} days since deadline`,r]));
@@ -221,10 +243,11 @@ function overview(){
   const response=medianResponseTime();
   const medianResponse=response.median===null?'—':response.median.toFixed(1);
   const inProgress=inProgressRows();
+  const survival=recentSurvivalRate();
   const categoryCounts=categorySummary();
   const att=attentionItems();
   return `${pageHead('Overview','Application activity, in-progress applications, status, job categories and upcoming deadlines.')}
-  <section class="overview-focus"><div class="card applied-main-card"><div class="eyebrow">Applied</div><div class="applied-totals"><div class="kpi-value">${applied}</div><div class="applied-breakdown"><div class="applied-breakdown-item live"><strong>${live}</strong><span>Live</span></div><div class="applied-breakdown-item rejected"><strong>${rejected}</strong><span>Rejected</span></div></div></div><div class="kpi-sub">Submitted applications</div></div><div class="card"><div class="eyebrow">Prepared</div><div class="kpi-value">${c.prepared}</div><div class="kpi-sub">Ready to submit</div></div><div class="card"><div class="eyebrow">In Progress</div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div class="kpi-value">${inProgress.length}</div><div title="In progress as a percentage of all submitted applications (live and rejected)" style="font:600 1.45rem/1 var(--serif);color:var(--good);white-space:nowrap">${applied?Math.round(inProgress.length/applied*100):0}%</div></div><div class="kpi-sub">7–20 days after deadline; still active</div></div><div class="card"><div class="eyebrow">Median response time</div><div class="kpi-value">${medianResponse}${response.median!==null?'d':''}</div><div class="kpi-sub">${response.count} confirmed rejections; automatic rejections from day 21 excluded</div></div></section>
+  <section class="overview-focus"><div class="card applied-main-card"><div class="eyebrow">Applied</div><div class="applied-totals"><div class="kpi-value">${applied}</div><div class="applied-breakdown"><div class="applied-breakdown-item live"><strong>${live}</strong><span>Live</span></div><div class="applied-breakdown-item rejected"><strong>${rejected}</strong><span>Rejected</span></div></div></div><div class="kpi-sub">Submitted applications</div></div><div class="card"><div class="eyebrow">Prepared</div><div class="kpi-value">${c.prepared}</div><div class="kpi-sub">Ready to submit</div></div><div class="card"><div class="eyebrow">In Progress</div><div class="kpi-value">${inProgress.length}</div><div class="kpi-sub">7–20 days after deadline; still active</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px"><div title="Current in-progress applications divided by live submitted applications"><div style="font:600 1.45rem/1 var(--serif);color:var(--good)">${live?Math.round(inProgress.length/live*100):0}%</div><div class="kpi-sub">Pipeline maturity</div></div><div title="${survival.survived} of ${survival.eligible} eligible applications remained open through day 7 after closing; milestones in the last 30 days"><div style="font:600 1.45rem/1 var(--serif);color:var(--good)">${survival.rate===null?'—':survival.rate+'%'}</div><div class="kpi-sub">30-day survival</div></div></div></div><div class="card"><div class="eyebrow">Median response time</div><div class="kpi-value">${medianResponse}${response.median!==null?'d':''}</div><div class="kpi-sub">${response.count} confirmed rejections; automatic rejections from day 21 excluded</div></div></section>
   <section class="grid" style="grid-template-columns:minmax(0,1.55fr) minmax(250px,.72fr) minmax(0,1.08fr);margin-top:18px"><div class="card"><div class="section-title"><div><h3>Application activity</h3><p>Submissions by week.</p></div></div>${lineChart(weeklySeries())}</div><div class="card"><div class="section-title"><div><h3>Status distribution</h3><p>Current status mix by percentage.</p></div></div>${compactStatusBreakdown()}</div><div class="card" style="display:flex;flex-direction:column"><div class="section-title"><div><h3>Job categories</h3><p>Application mix by primary role focus.</p></div><select id="categoryStatusFilter" aria-label="Filter categories by application status" style="max-width:114px;min-width:0;padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);font-size:.69rem">${['All','Applied','Rejected','Prepared'].map(s=>`<option value="${s}" ${categoryStatusFilter===s?'selected':''}>${s==='All'?'All statuses':s}</option>`).join('')}</select></div>${treemap(categoryCounts,true)}</div></section>
   <section class="card" style="margin-top:18px"><div class="section-title"><div><h3>Dashboard insights</h3><p>In-progress applications, deadlines and data checks.</p></div></div>${att.length?att.map(([t,r])=>`<div class="attention-row" data-open="${r._row}"><strong>${esc(t)}</strong><div>${esc(r.Company)} · ${esc(r.Role)}</div><span class="row-chevron">›</span></div>`).join(''):`<div class="notice">Nothing needs immediate attention.</div>`}</section>
   <section class="card" style="margin-top:18px"><div class="section-title"><div><h3>Next prepared applications</h3><p>Missing deadlines first, then earliest closing dates.</p></div><button class="btn soft" data-goto="deadlines">View all</button></div><div class="deadline-list">${deadlineRows().map(deadlineMarkup).join('')||`<div class="empty">No prepared applications in this workbook.</div>`}</div></section>`;
