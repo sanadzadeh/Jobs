@@ -9,7 +9,7 @@ function renderSidebar(){
 const inProgressStyle=document.createElement('style');
 inProgressStyle.textContent=`
   .overview-focus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:11px}
-  .overview-focus>.card{padding:14px 16px;min-height:94px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;container-type:inline-size}
+  .overview-focus>.card{padding:10px 16px;min-height:76px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;container-type:inline-size}
   .overview-focus .eyebrow{margin-bottom:2px;font-size:.65rem;letter-spacing:.07em}
   .overview-focus .kpi-value{font:600 1.75rem/1.12 var(--serif);letter-spacing:normal;font-variant-numeric:normal;font-feature-settings:normal}
   .overview-focus .kpi-sub{margin-top:5px;line-height:1.4;font-size:.74rem;color:var(--ink-2)}
@@ -279,7 +279,7 @@ function overview(){
         </div>
       </div>
     </div>
-    <div class="card"><div class="eyebrow">Median response time</div><div class="kpi-value">${medianResponse}${response.median!==null?'d':''}</div><div class="kpi-sub median-note"><span>${response.count} confirmed rejections</span><span>Automatic rejections excluded</span></div></div>
+    <div class="card"><div class="eyebrow">Median response time</div><div class="kpi-value">${medianResponse}${response.median!==null?'d':''}</div><div class="kpi-sub median-note"><span>${response.count} confirmed rejections</span></div></div>
   </section>
   <section class="grid" style="grid-template-columns:minmax(0,1.55fr) minmax(250px,.72fr) minmax(0,1.08fr);margin-top:18px"><div class="card"><div class="section-title"><div><h3>Application activity</h3><p>Submissions by week.</p></div></div>${lineChart(weeklySeries())}</div><div class="card"><div class="section-title"><div><h3>Status distribution</h3><p>Current status mix by percentage.</p></div></div>${compactStatusBreakdown()}</div><div class="card" style="display:flex;flex-direction:column"><div class="section-title"><div><h3>Job categories</h3><p>Application mix by primary role focus.</p></div><select id="categoryStatusFilter" aria-label="Filter categories by application status" style="max-width:114px;min-width:0;padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);font-size:.69rem">${['All','Applied','Rejected','Prepared'].map(s=>`<option value="${s}" ${categoryStatusFilter===s?'selected':''}>${s==='All'?'All statuses':s}</option>`).join('')}</select></div>${treemap(categoryCounts,true)}</div></section>
   <section class="card" style="margin-top:18px"><div class="section-title"><div><h3>Dashboard insights</h3><p>In-progress applications, deadlines and data checks.</p></div></div>${att.length?att.map(([t,r])=>`<div class="attention-row" data-open="${r._row}"><strong>${esc(t)}</strong><div>${esc(r.Company)} · ${esc(r.Role)}</div><span class="row-chevron">›</span></div>`).join(''):`<div class="notice">Nothing needs immediate attention.</div>`}</section>
