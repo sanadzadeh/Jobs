@@ -9,12 +9,20 @@ function renderSidebar(){
 const inProgressStyle=document.createElement('style');
 inProgressStyle.textContent=`
   .overview-focus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:11px}
-  .applied-main-card{position:relative;min-height:94px;padding-right:145px}
-  .applied-totals{display:block}
-  .applied-breakdown{position:absolute;right:14px;top:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px}
-  .applied-breakdown-item{display:flex;flex-direction:row;align-items:baseline;gap:8px;white-space:nowrap}
-  .applied-breakdown-item strong{font:600 1.45rem/1 var(--serif)}
-  .applied-breakdown-item span{font:500 .78rem/1.2 var(--mono)}
+  .overview-focus>.card{padding:11px 13px;min-height:0;display:flex;flex-direction:column;gap:5px}
+  .overview-focus .eyebrow{margin-bottom:2px}
+  .overview-focus .kpi-value{font:600 2.25rem/1 var(--serif);font-variant-numeric:tabular-nums}
+  .overview-focus .kpi-sub{margin-top:3px;line-height:1.3;font-size:.74rem}
+  .overview-focus .kpi-split{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px}
+  .overview-focus .kpi-primary{min-width:0}
+  .applied-breakdown,.progress-breakdown{display:flex;flex-direction:column;gap:6px;align-items:stretch;justify-content:flex-start}
+  .applied-breakdown-item,.progress-breakdown-item{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;white-space:nowrap}
+  .applied-breakdown-item strong,.progress-breakdown-item strong{font:600 1.45rem/1 var(--serif);font-variant-numeric:tabular-nums}
+  .applied-breakdown-item span,.progress-breakdown-item span{font:500 .74rem/1.2 var(--mono)}
+  .progress-breakdown-item strong{color:var(--good)}
+  .progress-breakdown-item span{color:var(--ink-2);font-family:Inter,system-ui,sans-serif;font-weight:400}
+  .overview-focus .median-note{display:flex;flex-direction:column;gap:2px}
+  @media(min-width:861px) and (max-width:1180px){.overview-focus .kpi-split{gap:6px}.overview-focus>.card{padding:10px}.progress-breakdown-item{display:grid;grid-template-columns:auto;gap:1px;text-align:right}.progress-breakdown-item span{font-size:.68rem}}
   .applied-breakdown-item.live{color:var(--good)}
   .applied-breakdown-item.rejected{color:var(--risk)}
   .response-summary{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
@@ -27,7 +35,8 @@ inProgressStyle.textContent=`
   .in-progress-app-row .badge,.job-card.in-progress .badge{color:var(--good)!important;background:color-mix(in srgb,var(--good) 14%,var(--surface))!important}
   .in-progress-app-row .badge:before{background:var(--good)!important}
   .in-progress-days{color:var(--good)!important;font-weight:700}
-  @media(max-width:860px){.overview-focus{grid-template-columns:1fr}}
+  @media(max-width:860px){.overview-focus{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:480px){.overview-focus{grid-template-columns:1fr}}
 `;
 document.head.appendChild(inProgressStyle);
 
@@ -247,7 +256,30 @@ function overview(){
   const categoryCounts=categorySummary();
   const att=attentionItems();
   return `${pageHead('Overview','Application activity, in-progress applications, status, job categories and upcoming deadlines.')}
-  <section class="overview-focus"><div class="card applied-main-card"><div class="eyebrow">Applied</div><div class="applied-totals"><div class="kpi-value">${applied}</div><div class="applied-breakdown"><div class="applied-breakdown-item live"><strong>${live}</strong><span>Live</span></div><div class="applied-breakdown-item rejected"><strong>${rejected}</strong><span>Rejected</span></div></div></div><div class="kpi-sub">Submitted applications</div></div><div class="card"><div class="eyebrow">Prepared</div><div class="kpi-value">${c.prepared}</div><div class="kpi-sub">Ready to submit</div></div><div class="card"><div class="eyebrow">In Progress</div><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1"><div class="kpi-value">${inProgress.length}</div><div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:right"><div title="Current in-progress applications divided by live submitted applications"><div style="font:600 1.45rem/1 var(--serif);color:var(--good)">${live?Math.round(inProgress.length/live*100):0}%</div><div class="kpi-sub">Pipeline maturity</div></div><div title="${survival.survived} of ${survival.eligible} eligible applications remained open through day 7 after closing; milestones in the last 30 days"><div style="font:600 1.45rem/1 var(--serif);color:var(--good)">${survival.rate===null?'—':survival.rate+'%'}</div><div class="kpi-sub">30-day survival</div></div></div></div></div><div class="card"><div class="eyebrow">Median response time</div><div class="kpi-value">${medianResponse}${response.median!==null?'d':''}</div><div class="kpi-sub">${response.count} confirmed rejections; automatic rejections from day 21 excluded</div></div></section>
+  <section class="overview-focus">
+    <div class="card applied-main-card">
+      <div class="eyebrow">Applied</div>
+      <div class="kpi-split">
+        <div class="kpi-primary"><div class="kpi-value">${applied}</div><div class="kpi-sub">Submitted applications</div></div>
+        <div class="applied-breakdown">
+          <div class="applied-breakdown-item live"><strong>${live}</strong><span>Live</span></div>
+          <div class="applied-breakdown-item rejected"><strong>${rejected}</strong><span>Rejected</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="eyebrow">Prepared</div><div class="kpi-value">${c.prepared}</div><div class="kpi-sub">Ready to submit</div></div>
+    <div class="card">
+      <div class="eyebrow">In Progress</div>
+      <div class="kpi-split">
+        <div class="kpi-primary"><div class="kpi-value">${inProgress.length}</div><div class="kpi-sub">(7–20 days after deadline)</div></div>
+        <div class="progress-breakdown">
+          <div class="progress-breakdown-item" title="Current in-progress applications divided by live submitted applications"><strong>${live?Math.round(inProgress.length/live*100):0}%</strong><span>Pipeline maturity</span></div>
+          <div class="progress-breakdown-item" title="${survival.survived} of ${survival.eligible} eligible applications remained open through day 7 after closing; milestones in the last 30 days"><strong>${survival.rate===null?'—':survival.rate+'%'}</strong><span>30-day survival</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="eyebrow">Median response time</div><div class="kpi-value">${medianResponse}${response.median!==null?'d':''}</div><div class="kpi-sub median-note"><span>${response.count} confirmed rejections</span><span>Automatic rejections excluded</span></div></div>
+  </section>
   <section class="grid" style="grid-template-columns:minmax(0,1.55fr) minmax(250px,.72fr) minmax(0,1.08fr);margin-top:18px"><div class="card"><div class="section-title"><div><h3>Application activity</h3><p>Submissions by week.</p></div></div>${lineChart(weeklySeries())}</div><div class="card"><div class="section-title"><div><h3>Status distribution</h3><p>Current status mix by percentage.</p></div></div>${compactStatusBreakdown()}</div><div class="card" style="display:flex;flex-direction:column"><div class="section-title"><div><h3>Job categories</h3><p>Application mix by primary role focus.</p></div><select id="categoryStatusFilter" aria-label="Filter categories by application status" style="max-width:114px;min-width:0;padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);font-size:.69rem">${['All','Applied','Rejected','Prepared'].map(s=>`<option value="${s}" ${categoryStatusFilter===s?'selected':''}>${s==='All'?'All statuses':s}</option>`).join('')}</select></div>${treemap(categoryCounts,true)}</div></section>
   <section class="card" style="margin-top:18px"><div class="section-title"><div><h3>Dashboard insights</h3><p>In-progress applications, deadlines and data checks.</p></div></div>${att.length?att.map(([t,r])=>`<div class="attention-row" data-open="${r._row}"><strong>${esc(t)}</strong><div>${esc(r.Company)} · ${esc(r.Role)}</div><span class="row-chevron">›</span></div>`).join(''):`<div class="notice">Nothing needs immediate attention.</div>`}</section>
   <section class="card" style="margin-top:18px"><div class="section-title"><div><h3>Next prepared applications</h3><p>Missing deadlines first, then earliest closing dates.</p></div><button class="btn soft" data-goto="deadlines">View all</button></div><div class="deadline-list">${deadlineRows().map(deadlineMarkup).join('')||`<div class="empty">No prepared applications in this workbook.</div>`}</div></section>`;
