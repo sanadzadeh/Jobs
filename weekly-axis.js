@@ -81,9 +81,14 @@ function historicalInProgressSeries(series){
 
 function lineChart(series){
   if(!series.length)return `<div class="empty">No dated applications yet.</div>`;
-  const W=650,H=285,pL=36,pR=12,pT=24,pB=34;
+  const W=650,H=285,pL=36,pR=38,pT=24,pB=34;
   const plotW=W-pL-pR,plotH=H-pT-pB;
   const progress=historicalInProgressSeries(series);
+  const survival=progress.map(([day])=>{
+    const utc=new Date(day*86400000);
+    const asOf=new Date(utc.getUTCFullYear(),utc.getUTCMonth(),utc.getUTCDate());
+    return [day,recentSurvivalRate(state.rows,asOf)];
+  });
   const max=Math.max(1,...series.flatMap(x=>[x[1],x[2]]),...progress.map(x=>x[1]));
   const step=plotW/series.length;
   const groupW=Math.min(36,step*.72),gap=3,barW=(groupW-gap)/2;
@@ -106,9 +111,18 @@ function lineChart(series){
   };
   const path=progress.map(([day,count],i)=>`${i?'L':'M'}${progressX(day).toFixed(2)},${y(count).toFixed(2)}`).join(' ');
   const line=progress.length?`<path d="${path}" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="5" transform="translate(0 1)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="${path}" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${progress.map(([day,count])=>{const d=new Date(day*86400000),label=`${String(d.getUTCDate()).padStart(2,'0')}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${d.getUTCFullYear()}`;return `<circle cx="${progressX(day).toFixed(2)}" cy="${y(count).toFixed(2)}" r="5" fill="transparent" stroke="none"><title>${label} · In Progress: ${count}</title></circle>`}).join('')}`:'';
-  const legend=`<g><rect x="${pL}" y="5" width="9" height="9" rx="2" fill="var(--accent)"/><text class="axis" x="${pL+14}" y="13">Applied</text><rect x="${pL+70}" y="5" width="9" height="9" rx="2" fill="var(--risk)"/><text class="axis" x="${pL+84}" y="13">Rejected</text><line x1="${pL+154}" y1="9.5" x2="${pL+173}" y2="9.5" stroke="#111" stroke-width="3.2"/><text class="axis" x="${pL+179}" y="13">In Progress (daily)</text></g>`;
-  return `<svg class="svg-chart" style="height:270px" role="img" aria-label="Weekly applied and rejected applications, with daily in-progress applications 7 to 20 days after deadline, using the same square-root axis" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${legend}${[0,.25,.5,.75,1].map(t=>{const yy=H-pB-t*plotH;const value=Math.round(max*t*t);return`<line class="gridline" x1="${pL}" y1="${yy}" x2="${W-pR}" y2="${yy}"/><text class="axis" x="${pL-6}" y="${yy+3}" text-anchor="end">${value}</text>`}).join('')}${bars}${line}${labels}</svg>`;
+  const survivalY=rate=>H-pB-rate/100*plotH;
+  let survivalPath='',previousValid=false;
+  for(const [day,s] of survival){
+    if(s.rate===null){previousValid=false;continue;}
+    survivalPath+=(previousValid?' L':' M')+progressX(day).toFixed(2)+','+survivalY(s.rate).toFixed(2);
+    previousValid=true;
+  }
+  const survivalLine=survivalPath?`<path d="${survivalPath}" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${survival.filter(([,s])=>s.rate!==null).map(([day,s])=>{const d=new Date(day*86400000),label=d.toISOString().slice(0,10);return `<circle cx="${progressX(day).toFixed(2)}" cy="${survivalY(s.rate).toFixed(2)}" r="4" fill="transparent"><title>${label} · 30-day survival: ${s.rate}% (${s.survived}/${s.eligible})</title></circle>`}).join('')}`:'';
+  const survivalAxis=[0,25,50,75,100].map(v=>`<text class="axis" x="${W-pR+5}" y="${survivalY(v)+3}" text-anchor="start">${v}%</text>`).join('');
+  const legend=`<g><rect x="${pL}" y="5" width="9" height="9" rx="2" fill="var(--accent)"/><text class="axis" x="${pL+14}" y="13">Applied</text><rect x="${pL+70}" y="5" width="9" height="9" rx="2" fill="var(--risk)"/><text class="axis" x="${pL+84}" y="13">Rejected</text><line x1="${pL+154}" y1="9.5" x2="${pL+173}" y2="9.5" stroke="#111" stroke-width="3.2"/><text class="axis" x="${pL+179}" y="13">In Progress (daily)</text><line x1="${pL+300}" y1="9.5" x2="${pL+319}" y2="9.5" stroke="#000" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/><text class="axis" x="${pL+325}" y="13">30-day survival</text></g>`;
+  return `<svg class="svg-chart" style="height:270px" role="img" aria-label="Weekly applied and rejected applications, with daily in-progress applications 7 to 20 days after deadline, using the left square-root count axis, and daily rolling 30-day survival on the right linear percentage axis" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${legend}${[0,.25,.5,.75,1].map(t=>{const yy=H-pB-t*plotH;const value=Math.round(max*t*t);return`<line class="gridline" x1="${pL}" y1="${yy}" x2="${W-pR}" y2="${yy}"/><text class="axis" x="${pL-6}" y="${yy+3}" text-anchor="end">${value}</text>`}).join('')}${bars}${line}${survivalLine}${survivalAxis}${labels}</svg>`;
 }
 
 const overviewWeeklyBase=overview;
-overview=function(){return overviewWeeklyBase().replace('Submissions by week.','Weekly applied/rejected bars and daily in-progress line (7–20 days after deadline) · shared square-root scale.');};
+overview=function(){return overviewWeeklyBase().replace('Submissions by week.','Weekly application counts and daily in-progress count (left axis); 30-day survival rate (right axis).');};
