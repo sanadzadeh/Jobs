@@ -11,19 +11,19 @@ inProgressStyle.textContent=`
   .overview-focus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:11px}
   .overview-focus>.card{padding:14px 16px;min-height:94px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;container-type:inline-size}
   .overview-focus .eyebrow{margin-bottom:2px;font-size:.65rem;letter-spacing:.07em}
-  .overview-focus .kpi-value{font:600 1.95rem/1.12 Inter,system-ui,sans-serif;letter-spacing:normal;font-variant-numeric:normal;font-feature-settings:normal}
+  .overview-focus .kpi-value{font:600 1.75rem/1.12 var(--serif);letter-spacing:normal;font-variant-numeric:normal;font-feature-settings:normal}
   .overview-focus .kpi-sub{margin-top:5px;line-height:1.4;font-size:.74rem;color:var(--ink-2)}
   .overview-focus .kpi-split{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
   .overview-focus .kpi-primary{min-width:0}
   .applied-breakdown,.progress-breakdown{display:flex;flex-direction:column;gap:10px;align-items:flex-end;justify-content:center}
   .applied-breakdown-item,.progress-breakdown-item{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;white-space:nowrap;line-height:1.25}
-  .applied-breakdown-item strong,.progress-breakdown-item strong{font:600 1.1rem/1.2 Inter,system-ui,sans-serif;letter-spacing:normal;font-variant-numeric:normal;font-feature-settings:normal}
+  .applied-breakdown-item strong,.progress-breakdown-item strong{font:600 1.25rem/1.2 var(--serif);letter-spacing:normal;font-variant-numeric:normal;font-feature-settings:normal}
   .applied-breakdown-item span,.progress-breakdown-item span{font:400 .73rem/1.35 Inter,system-ui,sans-serif;letter-spacing:normal}
   .progress-breakdown-item strong{color:var(--good)}
   .progress-breakdown-item span{color:var(--ink-2)}
   .overview-focus .median-note{display:flex;flex-direction:column;gap:4px;margin-top:2px}
   .overview-focus .median-note span{line-height:1.4}
-  @container (max-width:210px){.overview-focus .kpi-split{gap:8px}.progress-breakdown-item{flex-direction:column;align-items:flex-end;gap:2px}.progress-breakdown-item span{white-space:normal;text-align:right}.overview-focus .kpi-value{font-size:1.8rem}}
+  @container (max-width:210px){.overview-focus .kpi-split{gap:8px}.progress-breakdown-item{flex-direction:column;align-items:flex-end;gap:2px}.progress-breakdown-item span{white-space:normal;text-align:right}.overview-focus .kpi-value{font-size:1.65rem}}
   .applied-breakdown-item.live{color:var(--good)}
   .applied-breakdown-item.rejected{color:var(--risk)}
   .response-summary{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
