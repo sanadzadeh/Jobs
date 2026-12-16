@@ -56,7 +56,7 @@ function historicalInProgressSeries(series){
   const asDay=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
   const parseWeek=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/86400000};
   const first=parseWeek(series[0][0]),last=parseWeek(series[series.length-1][0])+6;
-  const today=asDay(new Date());
+  const today=asDay(registerToday());
   const windows=state.rows.map(r=>{
     const applied=dateFrom(r['Applied date']),deadline=dateFrom(r.Deadline);
     if(!applied||!deadline)return null;
