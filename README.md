@@ -74,10 +74,11 @@ The standard register uses the following fields:
 | T | Response time (days) | Calculated response or waiting duration. |
 | U | Days since deadline | Elapsed calendar days for open applications. |
 | V | Job Category | Primary role classification. |
+| W | Auto-rejection hold | Set to `Yes` only if the employer confirms the application remains under consideration beyond the normal cutoff. Blank uses the standard rule. |
 
 The parser also recognises optional Confirmation email and Latest email links. Links may be stored as Excel hyperlinks, HYPERLINK formulas or ordinary HTTP(S) URLs. Export formula results as part of the workbook; the browser is not a general spreadsheet calculation engine.
 
-Dates are interpreted from Excel dates, Australian day/month/year strings or other browser-parseable date values. Use consistent calendar dates to avoid ambiguity.
+Dates are interpreted from Excel dates, Australian day/month/year strings or other browser-parseable date values. Current-day status and deadline calculations use Australia/Sydney, matching the register. Use consistent calendar dates to avoid ambiguity.
 
 ### Optional worksheets
 
@@ -98,12 +99,12 @@ Missing optional worksheets produce empty views rather than preventing the main 
 | Prepared | Application materials are ready but submission has not been confirmed. |
 | Applied | Application submitted; outcome pending. |
 | In Progress | Analytical substage of an active application, from day 7 through day 20 after its deadline, inclusive. |
-| Rejected (automatic) | Tracking assumption from day 21 after deadline when Manual status is Applied and no manual outcome has replaced it. |
+| Rejected (automatic) | Tracking assumption from day 21 after deadline when Manual status is Applied and Auto-rejection hold is not Yes. |
 | Rejected (confirmed) | Explicit rejection recorded in Manual status with the actual notification date. |
 | Other active states | Under review, Interview completed, No outcome found, CV acknowledged and Talent pool / EOI. |
 | Other closed states | Role withdrawn, Recruitment cancelled and Ad closed. |
 
-In Progress is a derived stage, not a separate manual status. Automatic rejection is an administrative classification and does not establish that an employer has rejected an application. A later confirmed outcome should supersede the assumption.
+In Progress is a derived stage, not a separate manual status. Automatic rejection is an administrative classification and does not establish that an employer has rejected an application. A later confirmed outcome supersedes the assumption. An explicit hold prevents automatic rejection while the manual status is Applied; it does not change the official deadline, the 7–20-day In Progress window or the pending response-time cap. Clear the hold when the process concludes.
 
 Operational conventions:
 
@@ -258,7 +259,7 @@ No automated test suite or build configuration is present in the current root li
 ## Known limitations
 
 - The dashboard operates on an uploaded snapshot, not a live data connection.
-- Import-time automatic status recalculation overrides the exported effective status for manually Applied records. A spreadsheet-only exception for a confirmed ongoing recruitment process beyond day 21 is therefore not currently respected by the browser.
+- Import-time recalculation of manually Applied records follows the same 21-day rule and explicit column W hold as the register. Older exports without a hold column are recognised if their Status formula explicitly returns the manual status. A freshly exported workbook is required to reflect new employer updates.
 - Internal tracking deadlines may differ from actual employer closing dates, affecting stage and survival measures.
 - Missing or inconsistent application and outcome dates can distort results.
 - Historical analytics depend on the latest recorded outcomes rather than a complete event history.
