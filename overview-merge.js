@@ -44,7 +44,7 @@ document.head.appendChild(inProgressStyle);
 // Calendar-day age relative to closing date, not submission date.
 function daysSinceDeadline(r){
   if(!r.Deadline)return null;
-  return calendarDaysBetween(r.Deadline,new Date());
+  return calendarDaysBetween(r.Deadline,registerToday());
 }
 function isInProgress(r){
   const d=daysSinceDeadline(r);
@@ -55,7 +55,7 @@ function inProgressRows(){return state.rows.filter(isInProgress).sort((a,b)=>day
 
 // Assess the cohort whose day-seven milestone fell in the last 30 calendar days.
 // Use actual closure dates, not current status or capped response duration.
-function recentSurvivalRate(rows=state.rows,now=new Date()){
+function recentSurvivalRate(rows=state.rows,now=registerToday()){
   let eligible=0,survived=0;
   for(const row of rows){
     const applied=dateFrom(row['Applied date']),deadline=dateFrom(row.Deadline);
