@@ -10,7 +10,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400)}
 function dateFrom(v){if(!v)return null;if(v instanceof Date&&!isNaN(v))return new Date(v);if(typeof v==='number'){const o=XLSX.SSF.parse_date_code(v);return o?new Date(o.y,o.m-1,o.d):null}const s=String(v).trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);const d=new Date(s);return isNaN(d)?null:d}
 function fmtDate(v){const d=dateFrom(v);return d?d.toLocaleDateString('en-AU',{day:'2-digit',month:'2-digit',year:'numeric'}):''}
-function daysUntil(v){const d=dateFrom(v);if(!d)return null;const a=new Date();a.setHours(0,0,0,0);d.setHours(0,0,0,0);return Math.ceil((d-a)/86400000)}
+// Match the register's Australia/Sydney calendar date, even when the device is elsewhere.
+const registerDayFormatter=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'});
+function registerToday(now=new Date()){
+  const parts=Object.fromEntries(registerDayFormatter.formatToParts(now).map(p=>[p.type,p.value]));
+  return new Date(Number(parts.year),Number(parts.month)-1,Number(parts.day));
+}
+function daysUntil(v){return calendarDaysBetween(registerToday(),v)}
 
 // Mirror column T: automatic rejection on day 21; confirmed response timing retains its existing 45-day cap.
 // Rejections before the deadline use application-to-response days;
@@ -43,7 +49,7 @@ function responseTiming(r){
     return {days:bounded(calendarDaysBetween(start,outcome)),kind,source:'fallback'};
   }
   if(dateFrom(r['Applied date']))
-    return {days:Math.min(AUTO_REJECT_DAY,Math.max(0,calendarDaysBetween(deadline,new Date()))),kind,source:'fallback'};
+    return {days:Math.min(AUTO_REJECT_DAY,Math.max(0,calendarDaysBetween(deadline,registerToday()))),kind,source:'fallback'};
   return null;
 }
 // Automatic rejection begins on day 21 after the deadline.
@@ -75,13 +81,17 @@ function effectiveDeadline(r){return r.Status==='Prepared'?r.Deadline:(r['Applie
 function preparedDeadlineSort(a,b){const da=dateFrom(a.Deadline),db=dateFrom(b.Deadline);if(!da&&!db)return String(a.Company||'').localeCompare(String(b.Company||''));if(!da)return-1;if(!db)return 1;return da-db||String(a.Company||'').localeCompare(String(b.Company||''))}
 function deadlineSort(a,b){const aPrepared=a.Status==='Prepared',bPrepared=b.Status==='Prepared';const aPreparedBlank=aPrepared&&!dateFrom(a.Deadline),bPreparedBlank=bPrepared&&!dateFrom(b.Deadline);if(aPreparedBlank!==bPreparedBlank)return aPreparedBlank?-1:1;if(aPrepared!==bPrepared)return aPrepared?-1:1;const da=dateFrom(effectiveDeadline(a)),db=dateFrom(effectiveDeadline(b));if(!da&&!db)return String(a.Company||'').localeCompare(String(b.Company||''));if(!da)return 1;if(!db)return-1;return aPrepared?(da-db||String(a.Company||'').localeCompare(String(b.Company||''))):(db-da||String(a.Company||'').localeCompare(String(b.Company||'')))}
 
-// Recalculate automatic outcomes on import, including workbooks exported under the former rule.
-function refreshAutomaticStatus(row,now=new Date()){
+// Column W is the explicit hold for an employer-confirmed ongoing process.
+function hasAutoRejectionHold(row){
+  return String(row['Auto-rejection hold']??'').toLowerCase()==='yes';
+}
+// Recalculate using the same rule as register columns E/F/T/U.
+function refreshAutomaticStatus(row,now=registerToday()){
   if(String(row['Manual status']||'').trim()!=='Applied')return row;
   const deadline=dateFrom(row.Deadline);
   if(!deadline)return row;
   const elapsed=calendarDaysBetween(deadline,now);
-  if(elapsed>AUTO_REJECT_AFTER){
+  if(elapsed>AUTO_REJECT_AFTER&&!hasAutoRejectionHold(row)){
     const outcome=new Date(deadline);
     outcome.setDate(outcome.getDate()+AUTO_REJECT_DAY);
     row.Status='Rejected';
@@ -91,7 +101,7 @@ function refreshAutomaticStatus(row,now=new Date()){
   }else{
     row.Status='Applied';
     row['Last update']=row['Manual last update']||row['Last update'];
-    row['Response time (days)']=Math.max(0,elapsed);
+    row['Response time (days)']=Math.min(AUTO_REJECT_DAY,Math.max(0,elapsed));
     row['Days since deadline']=elapsed;
   }
   return row;
@@ -119,6 +129,9 @@ function parseWorkbook(buf,sourceLabel){
       if(!h)return;
       const c=range.s.c+i,cell=ws[XLSX.utils.encode_cell({r,c})];
       row[h]=cell?(cell.w??cell.v??''):'';
+      // Older exports used a row-local Status formula to hold auto-rejection.
+      // Respect it only when the explicit hold column is absent.
+      if(h==='Status'&&!headers.includes('Auto-rejection hold')&&/^=?IF\(\s*\$?B\$?\d+\s*=\s*""\s*,\s*""\s*,\s*\$?R\$?\d+\s*\)$/i.test(String(cell?.f||'')))row['Auto-rejection hold']='Yes';
       const url=cellLink(cell);
       if(url)row._links[h]=url;
     });
